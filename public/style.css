@@ -461,7 +461,7 @@ body{transition:opacity .2s}
 .nophoto{display:grid;place-items:center;background:#e9dfc8 url(img/flower.webp) center/62% no-repeat;width:100%;aspect-ratio:3/4}
 .pricelist li:has(.nophoto) .nophoto{width:58px;aspect-ratio:1;border-radius:50%;background-size:cover}
 .frame.custom .shot{inset:0;height:100%;top:0}.frame.custom .shot img{height:100%;width:100%;object-fit:cover}
-.frame.custom .inscription{left:auto;right:7%;top:auto;bottom:7%;translate:none;transform:rotate(-4deg);width:42%;height:20%;border:3px solid #fff8;border-radius:4px}
+.frame.custom .inscription{left:7%;right:auto;top:auto;bottom:7%;translate:none;transform:rotate(-4deg);width:42%;height:20%;border:3px solid #fff8;border-radius:4px}
 .hero:has(#greeting:focus) .frame.custom .shot{transform:none}
 .own{padding-top:70px;padding-bottom:70px;display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}
 .own.plain{grid-template-columns:minmax(0,800px)}
