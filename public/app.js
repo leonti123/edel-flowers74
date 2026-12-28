@@ -84,7 +84,13 @@ document.fonts.addEventListener('loadingdone',write)
 
 /* Витрина */
 const priceOf=g=>g.price?money(g.price):g.priceNote
-let type='',tone='',limit=5
+let type='',tone='',limit=5,pairedId=0
+const exact=g=>g.price>0&&!g.out
+const decorOpen=()=>site.sections.some(s=>s.id==='decor'&&s.on)
+const giftsToAdd=()=>decorOpen()?site.goods.filter(g=>g.kind==='gift'&&!g.hidden&&exact(g)):[]
+const paired=()=>giftsToAdd().find(g=>g.id===pairedId)
+const priced=$('#priced')
+priced.onchange=()=>{type=tone='';limit=5;paintGoods()}
 function pick(host,label,on,act,color){
  const b=document.createElement('button')
  b.type='button';b.textContent=label;b.setAttribute('aria-pressed',on);b.onclick=act
@@ -94,7 +100,13 @@ function pick(host,label,on,act,color){
 const painted={}
 const html=(sel,text)=>{if(painted[sel]!==text)$(sel).innerHTML=painted[sel]=text}
 function paintGoods(){
- const all=site.goods.filter(g=>g.kind==='bouquet'&&!g.hidden),cats=site.cats.filter(c=>all.some(g=>g.cats.includes(c)))
+ const bouquets=site.goods.filter(g=>g.kind==='bouquet'&&!g.hidden)
+ $('#priceSwitch').hidden=!bouquets.some(exact)||bouquets.every(exact)
+ if($('#priceSwitch').hidden)priced.checked=false
+ const all=priced.checked?bouquets.filter(exact):bouquets,cats=site.cats.filter(c=>all.some(g=>g.cats.includes(c)))
+ const add=paired()
+ $('#pairing').hidden=!add
+ html('#pairInfo',add?picture(add.images[0])+'<div><small>Выберите букет к подарку</small><strong>'+esc(add.title)+' · '+money(add.price)+'</strong></div>':'')
  if(!cats.includes(type))type=''
  const list=all.filter(g=>!type||g.cats.includes(type)),tones=site.tones.filter(t=>list.some(g=>g.tone===t.name))
  if(!tones.some(t=>t.name===tone))tone=''
@@ -105,17 +117,23 @@ function paintGoods(){
  const items=list.filter(g=>!tone||g.tone===tone)
  $('#goods').className='grid '+(items.length>=5?'mosaic':'count'+items.length)
  html('#goods',items.slice(0,limit).map((g,i)=>{
-  const lead=i===0&&items.length>=5,small=g.out?say('out'):priceOf(g)||(lead?say('lead'):'')
+  const lead=i===0&&items.length>=5,small=g.out?say('out'):add&&g.price?money(g.price+add.price)+' с подарком':priceOf(g)||'Под ваш бюджет'
   return '<button class="product'+(lead?' featured':'')+(g.out?' out':'')+'" data-order="'+g.id+'" data-card="'+g.id+'">'+picture(g.images[0],g.text)+'<span class="caption"><strong>'+esc(g.title)+'</strong>'+(small?'<small>'+esc(small)+'</small>':'')+'</span></button>'
  }).join(''))
  const left=items.length-limit
  $('#more').hidden=left<=0
  $('#more').textContent='Показать ещё '+Math.min(left,8)
  $('#shown').textContent='Показано '+Math.min(limit,items.length)+' из '+items.length
- html('#gifts',site.goods.filter(g=>g.kind==='gift'&&!g.hidden).map(g=>{
-  const small=g.out?say('out'):priceOf(g)
-  return '<button data-order="'+g.id+'" data-card="'+g.id+'"'+(g.out?' class="out"':'')+'>'+picture(g.images[0])+'<span>'+esc(g.title)+'</span>'+(small?'<small>'+esc(small)+'</small>':'')+'</button>'
- }).join(''))
+ const giftList=site.goods.filter(g=>g.kind==='gift'&&!g.hidden)
+ const giftButton=g=>{
+  const small=g.out?say('out'):priceOf(g)||'Уточнить цену'
+  return '<button data-order="'+g.id+'" data-card="'+g.id+'"'+(g.out?' class="out"':'')+'>'+picture(g.images[0])+'<span>'+esc(g.title)+'</span><small>'+esc(small)+'</small></button>'
+ }
+ const accessories=giftList.filter(g=>!g.price)
+ html('#gifts',giftList.filter(g=>g.price).map(giftButton).join(''))
+ html('#accessoryList',accessories.map(giftButton).join(''))
+ $('#accessories').hidden=!accessories.length
+ $('#gifts').hidden=accessories.length===giftList.length
 }
 $('#more').onclick=()=>{const from=limit;limit+=8;paintGoods();$('#goods').children[from]?.focus({preventScroll:true})}
 const cost=r=>r.to>r.price?r.price.toLocaleString('ru-RU')+'–'+money(r.to):r.price?money(r.price):'по запросу'
@@ -234,21 +252,73 @@ album.ontouchend=e=>{
 /* Заявка */
 const form=$('#request'),modal=$('#order'),error=$('#error'),day=$('#day')
 let current='',busy=false,event=null,sentAs=''
+const extra=$('#extra'),budget=$('#budget')
+const selectedGift=()=>giftsToAdd().find(g=>extra.selectedOptions[0]?.dataset.gift===String(g.id))
+function options(preferred){
+ const standalone=good(current)?.kind==='gift'
+ extra.replaceChildren(new Option('Без дополнений',''))
+ const group=document.createElement('optgroup')
+ group.label='Подарок к цветам'
+ if(!standalone)for(const gift of giftsToAdd()){
+  const opt=new Option(gift.title+' · '+money(gift.price),'gift-'+gift.id)
+  opt.dataset.gift=gift.id
+  group.append(opt)
+ }
+ if(group.children.length)extra.append(group)
+ const other=document.createElement('optgroup')
+ other.label='Другие пожелания'
+ for(const t of site.extras)other.append(new Option(t==='Мягкая игрушка'&&group.children.length?'Игрушка на выбор флориста':t,t))
+ if(other.children.length)extra.append(other)
+ extra.value=preferred||''
+ if(extra.selectedIndex<0)extra.selectedIndex=0
+ $('#extraBox').hidden=extra.options.length<2
+ $('#extraLabel').textContent=group.children.length?'Подарок к цветам':'Добавить к заказу'
+}
+function calculate(){
+ const gift=selectedGift(),g=good(current),pickup=$('#how').value==='Самовывоз'
+ const price=current==='tulip'?(deal()?Number(qty.value)*site.tulips.price:0):g&&!g.out?g.price:0
+ const box=$('#calculation')
+ const known=!!(price&&gift)
+ const subtotal=known?money(price)+' + '+money(gift.price)+' = '+money(price+gift.price):'Цену цветов уточнит флорист'
+ const comment=current==='tulip'?'Оформление и доставка отдельно':pickup?'':'Доставка отдельно'
+ box.hidden=!gift
+ box.innerHTML=gift?picture(gift.images[0])+'<div><strong>'+subtotal+'</strong>'+
+   (comment?'<small>'+comment+'</small>':'')+'</div>':''
+ $('#send').textContent=known?'Заявка на '+money(price+gift.price):'Отправить заявку'
+}
+extra.onchange=()=>{
+ if(good(current)?.kind!=='gift'&&pairedId){pairedId=selectedGift()?.id||0;paintGoods()}
+ calculate()
+}
+$('#how').onchange=calculate
+$('#pair').onclick=()=>{
+ if(busy||!giftsToAdd().some(g=>g.id===current))return
+ pairedId=current;modal.close();type=tone='';limit=5;priced.checked=false;paintGoods()
+ $('#unpair').focus({preventScroll:true});$('#pairing').scrollIntoView({block:'start'})
+}
+$('#unpair').onclick=()=>{pairedId=0;extra.value='';paintGoods();$('.filters button')?.focus({preventScroll:true})}
 const heroCard=g=>g&&g.id===site.heroGood&&site.images.hero===base.images.hero&&g.images[0]===base.images.hero
 function describe(){
  const g=good(current)
+ $('#pair').hidden=g?.kind!=='gift'||!exact(g)||!decorOpen()||$('#catalog').hidden
+ $('#budgetBox').hidden=!(current==='own'||g?.kind==='bouquet'&&!exact(g))
+ calculate()
  $('#nameOf').textContent=current==='tulip'?say('tulip'):current==='own'?say('own'):g.title
  $('#description').textContent=current==='tulip'?qty.value+' шт. · '+SHADES[shade]+' · '+(deal()?money(Number(qty.value)*site.tulips.price)+' за цветы':'Цена по запросу'):
   current==='own'?say('ownText'):[g.text.replace(/([^.!?…])$/,'$1.'),g.out?say('out')+'.':'',g.price?'Цена '+money(g.price)+'.':g.priceNote?'Цена '+g.priceNote.toLowerCase()+'.':'',g.price||g.priceNote?'':say(g.kind==='gift'?'gift':'good')].filter(Boolean).join(' ')
 }
 function openOrder(id){
- if(busy)return
+ if(!busy)renderOrder(id)
+}
+function renderOrder(id){
  const flowers=id==='tulip'
  if(flowers&&!estimate())return qty.focus()
  const g=good(id)
  if(!flowers&&id!=='own'&&!g)return
- if(current!==id){$('#wish').value='';day.value=flowers&&site.tulips.day>=today?site.tulips.day:'';$('#extra').selectedIndex=0}
+ const changeItem=current!==id
+ if(changeItem){$('#wish').value='';budget.value='';day.value=flowers&&site.tulips.day>=today?site.tulips.day:''}
  current=id
+ options(changeItem?(paired()?'gift-'+pairedId:''):extra.value)
  describe()
  $('.chosen .frame')?.remove();$('.chosen .study')?.remove()
  const post=heroCard(g)
@@ -271,7 +341,8 @@ function openOrder(id){
  $('#card').value=personalized||g?.id===site.heroGood?clean(greeting.value):''
  write()
  form.hidden=false;$('#thanks').hidden=true;error.textContent=''
- modal.showModal();modal.scrollTop=0
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0;$('.layout').scrollTop=0
 }
 $('#card').oninput=()=>{personalized=true;greeting.value=$('#card').value;write()}
 document.addEventListener('click',e=>{
@@ -283,18 +354,26 @@ $('#heroOrder').onclick=()=>openOrder(site.heroGood)
 const closeOrder=()=>{if(!busy)modal.close()}
 $('.close').onclick=$('#back').onclick=closeOrder
 modal.onclick=e=>{if(e.target===modal)closeOrder()}
-modal.onclose=()=>{if(!$('#thanks').hidden){personalized=false;greeting.value=sample;write()}}
+modal.onclose=()=>{if(!$('#thanks').hidden){pairedId=0;paintGoods();personalized=false;greeting.value=sample;write()}}
 modal.oncancel=e=>{if(busy)e.preventDefault()}
-const problem=(sel,text)=>{error.textContent=text;$(sel).focus()}
+const problem=(sel,text)=>{
+ error.textContent=text
+ const field=$(sel)
+ field.focus()
+ field.setCustomValidity(text);field.reportValidity()
+ field.setCustomValidity('')
+}
 // Мастер мог сохранить новые цены, пока покупатель заполнял форму
 async function renew(){
  const fresh=await (await fetch('/api/card',{cache:'no-store',signal:AbortSignal.timeout(9000)})).json()
  if(fresh.rev===rev)return false
+ const previous=extra.value
  rev=fresh.rev;site=complete(fresh.shop);paint()
  const g=good(current)
  if(typeof current==='number'&&(!g||g.hidden)){error.textContent='Эту работу только что убрали с витрины. Закройте окно и выберите другую.';return true}
- describe()
- error.textContent='Витрина только что обновилась. Проверьте описание и отправьте заявку ещё раз.'
+ renderOrder(current)
+ error.textContent=extra.value!==previous?'Выбранное дополнение больше недоступно. Проверьте заказ.':'Витрина только что обновилась. Проверьте описание и отправьте заявку ещё раз.'
+ error.scrollIntoView({block:'nearest'})
  return true
 }
 form.onsubmit=async e=>{
@@ -302,13 +381,16 @@ form.onsubmit=async e=>{
  if(busy)return
  if(window.masterMode)return masterNote('В режиме мастера заявки не отправляются. Проверить форму можно на обычной странице.')
  const name=clean($('#person').value),phone=clean($('#phone').value),date=day.value
+ const amount=$('#budgetBox').hidden?'':budget.value.replace(/\s/g,'')
+ if(amount&&(!/^\d+$/.test(amount)||Number(amount)<1||Number(amount)>1000000))return problem('#budget','Укажите бюджет в рублях от 1 до 1 000 000.')
  if(!day.validity.valid||date&&date<today)return problem('#day','Укажите сегодняшнюю или будущую дату.')
  if(site.closed.includes(date))return problem('#day',say('closed'))
  if(!/\p{L}.*\p{L}/u.test(name))return problem('#person','Введите имя.')
  if(!/^\+?[\d\s()-]+$/.test(phone)||!/^[78]\d{10}$/.test(phone.replace(/\D/g,'')))return problem('#phone','Укажите 11 цифр телефона, начиная с 7 или 8.')
  if(!$('#consent').checked)return problem('#consent','Отметьте согласие на обработку данных.')
  const what=current==='tulip'?{type:'tulip',count:Number(qty.value),shade:SHADES[shade]}:current==='own'?{type:'own'}:{type:'good',id:current}
- const data={base:rev,qty:1,consent:'order-2026-12-27',website:form.elements.website.value,what,name,phone,card:clean($('#card').value),how:$('#how').value,date,extra:$('#extra').value,comment:clean($('#wish').value)}
+ const gift=selectedGift()
+ const data={base:rev,qty:1,consent:'order-2026-12-27',website:form.elements.website.value,what,name,phone,card:clean($('#card').value),how:$('#how').value,date,extra:gift?'':extra.value,gift:gift?.id,budget:amount?Number(amount):undefined,comment:clean($('#wish').value)}
  // Повтор той же заявки после обрыва связи не создаёт вторую
  const same=JSON.stringify({...data,base:0})
  if(same!==sentAs||!event){event=crypto.randomUUID();sentAs=same}
@@ -325,7 +407,7 @@ form.onsubmit=async e=>{
    const p=site.contacts.people[0]
    error.innerHTML='Отправка не подтверждена. Данные сохранены в форме. Телефон лавки <a href="tel:'+tel(p.phone)+'">'+esc(p.phone)+'</a>.'
  }finally{
-   busy=false;send.textContent='Отправить заявку'
+   busy=false;calculate()
    for(const el of form.elements)el.disabled=false
    if(form.hidden)$('#back').focus()
  }
@@ -388,10 +470,6 @@ function paint(){
  document.body.dataset.head=site.look.font
  $$('[data-img]').forEach(el=>{const src=pic(site.images[el.dataset.img]);if(el.getAttribute('src')!==src)el.src=src})
  $('#portrait .frame').classList.toggle('custom',site.images.hero!==base.images.hero)
- const extra=$('#extra'),was=extra.value
- extra.replaceChildren(...['Без дополнений',...site.extras].map(t=>new Option(t,t)))
- extra.value=was;if(extra.selectedIndex<0)extra.selectedIndex=0
- $('#extraBox').hidden=!site.extras.length
  day.min=today
  html('#faq',site.faq.map((r,i)=>'<details'+(i?'':' open')+'><summary>'+esc(r.q)+'</summary><p>'+esc(r.a)+'</p></details>').join(''))
  paintSections();paintContacts();paintGoods();paintPrices();estimate();showLetter(Math.min(letterIndex,site.reviews.length-1));write()
@@ -400,12 +478,13 @@ function openMaster(){
  if(window.masterMode||location.hash!=='#master')return
  window.masterMode=true
  const css=document.createElement('link'),js=document.createElement('script')
- css.rel='stylesheet';css.href='master.css?v=2';js.src='master.js?v=2'
+ css.rel='stylesheet';css.href='master.css?v=3';js.src='master.js?v=2'
  js.onerror=()=>{window.masterMode=false}
  document.head.append(css,js)
 }
 async function loadCard(){
  for(let i=0;;i++)try{
+  if(location.protocol==='file:')return {shop:base,rev:0}
   if(!i)return await window.firstCard
   const r=await fetch('/api/card',{cache:'no-store',signal:AbortSignal.timeout(9000)})
   if(!r.ok)throw Error(r.status)

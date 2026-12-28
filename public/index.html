@@ -10,10 +10,10 @@
 <link rel="icon" href="img/flower.webp">
 <link rel="preload" href="fonts/cormorantgaramond-normal-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script src="early.js?v=1"></script>
 <script defer src="data.js?v=2"></script>
-<script defer src="app.js?v=3"></script>
+<script defer src="app.js?v=4"></script>
 </head>
 <body id="top">
 <div id="banner" data-panel="look" hidden></div>
@@ -29,7 +29,7 @@
 <div class="intro">
 <div class="place" data-panel="contacts"><svg viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0q0 5-8 13Z"/><circle cx="12" cy="9" r="3"/></svg><span class="address"></span></div>
 <h1><span data-t="hero.title">Цветы с вашей</span><br><em data-t="hero.accent">открыткой</em></h1>
-<p data-t="hero.text">Соберём букет или корзину и доставим по Челябинску. А на открытке будут ваши слова.</p>
+<p data-t="hero.text">Букеты и композиции от 650 ₽. Подпишем открытку и доставим цветы по Челябинску.</p>
 </div>
 <div class="portrait" id="portrait">
 <div class="frame"><div class="shot">
@@ -46,8 +46,10 @@
 </section>
 <div id="parts">
 <section class="wrap block" id="catalog">
-<div class="heading"><h2><span data-t="catalog.title">Витрина</span> <em data-t="catalog.accent">Эдель</em></h2><p data-t="catalog.text">Букеты и композиции от 650 ₽. На фото работы наших флористов. Выберите понравившуюся, и мы соберём такую же или похожую из свежих цветов.</p></div>
-<div class="filters" role="group" aria-label="Категории"></div>
+<div class="heading"><h2><span data-t="catalog.title">Витрина</span> <em data-t="catalog.accent">Эдель</em></h2><p data-t="catalog.text">Выберите букет с ценой или укажите свой бюджет в карточке понравившейся работы.</p></div>
+<div id="pairing" hidden><div id="pairInfo"></div><button id="unpair" aria-label="Убрать подарок">×</button></div>
+<div class="catalogNav"><div class="filters" role="group" aria-label="Категории"></div>
+<label id="priceSwitch"><input type="checkbox" id="priced">С точной ценой</label></div>
 <div class="tools"><div id="tones" role="group" aria-label="Подбор по оттенку"></div><small id="shown" aria-live="polite"></small></div>
 <div class="grid" id="goods"></div>
 <button class="border" id="more">Показать ещё</button>
@@ -59,8 +61,9 @@
 <div class="also"><div id="also" data-panel="prices"></div><button class="primary" data-order="own" data-t="prices.button">Собрать свой букет</button></div>
 </div></section>
 <section class="wrap block" id="decor">
-<div class="heading"><h2><span data-t="decor.title">Игрушки</span> <em data-t="decor.accent">и декор</em></h2><p data-t="decor.text">Выберите подарок к букету или закажите его отдельно. Цвет игрушки можно указать в пожеланиях.</p></div>
+<div class="heading"><h2><span data-t="decor.title">Игрушки</span> <em data-t="decor.accent">и декор</em></h2><p data-t="decor.text">Нажмите на игрушку, чтобы подобрать к ней букет или заказать её отдельно.</p></div>
 <div class="gifts" id="gifts"></div>
+<div id="accessories" hidden><h3 data-t="decor.more">Ещё к букету</h3><div id="accessoryList"></div></div>
 </section>
 <section id="spring" class="paper">
 <div class="wrap block split">
@@ -128,10 +131,13 @@
 <div class="layout">
 <div class="chosen"><img id="photo" alt=""><div id="shots"></div><h2 id="nameOf"></h2><p id="description"></p></div>
 <form id="request" novalidate>
+<button type="button" class="border" id="pair" hidden>Выбрать букет к подарку</button>
+<label id="budgetBox" hidden>Бюджет на цветы, ₽<input id="budget" inputmode="numeric" maxlength="7" placeholder="По желанию"></label>
 <label>Текст открытки<input id="card" maxlength="36" placeholder="По желанию"></label>
 <div class="row"><label>Получение<select id="how"><option>Самовывоз</option><option>Доставка</option></select></label><label>Дата<input id="day" type="date"></label></div>
-<label id="extraBox">Добавить к заказу<select id="extra"></select></label>
-<label>Пожелания<textarea id="wish" rows="2" maxlength="320" placeholder="Бюджет, время, что добавить к цветам"></textarea></label>
+<label id="extraBox"><span id="extraLabel">Подарок к цветам</span><select id="extra"></select></label>
+<div id="calculation" aria-live="polite" hidden></div>
+<label>Пожелания<textarea id="wish" rows="1" maxlength="320" placeholder="Время, оттенки или состав букета"></textarea></label>
 <div class="row"><label>Имя<input id="person" required maxlength="45" autocomplete="name"></label><label>Телефон<input id="phone" type="tel" required maxlength="22" placeholder="+7 999 000-00-00" autocomplete="tel"></label></div>
 <input name="website" type="text" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
 <label class="agree"><input type="checkbox" id="consent" required><span>Даю <a href="consent.html" target="_blank">согласие на обработку данных</a> для ответа на заявку</span></label>

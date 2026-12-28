@@ -76,11 +76,11 @@ body[data-head] .mHead h2{font:600 18px/1.25 Text,Arial,sans-serif;letter-spacin
 .mPhotos button{border-radius:9px;overflow:hidden;aspect-ratio:1;background:#e6ebe7}
 .mPhotos img{width:100%;height:100%;object-fit:cover;display:block}
 /* Подсветка того, что можно нажать */
-.mEditing :is([data-t],[data-img],[data-panel],.product,.gifts button,.tag,.ownSection){cursor:pointer}
-.mEditing :is([data-t],.product,.gifts button,[data-panel],.ownSection){outline:1px dashed #ee7b3b8c;outline-offset:4px;border-radius:3px}
+.mEditing :is([data-t],[data-img],[data-panel],.product,[data-card],.tag,.ownSection){cursor:pointer}
+.mEditing :is([data-t],.product,[data-card],[data-panel],.ownSection){outline:1px dashed #ee7b3b8c;outline-offset:4px;border-radius:3px}
 .mEditing .mNow{outline:2px solid #ee7b3b}
 .mEditing #links [data-t]{outline-offset:2px}
-@media(hover:hover){.mEditing :is([data-t],[data-img],[data-panel],.product,.gifts button,.ownSection):hover{outline:2px solid #ee7b3b}}
+@media(hover:hover){.mEditing :is([data-t],[data-img],[data-panel],.product,[data-card],.ownSection):hover{outline:2px solid #ee7b3b}}
 @media(max-width:1000px){#mStatus{display:none}#mBar .mMain{margin-left:auto}}
 @media(max-width:740px){
  body.mReady{padding:0 0 64px}
