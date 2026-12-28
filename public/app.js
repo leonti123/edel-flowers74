@@ -339,9 +339,16 @@ function paintContacts(){
  $('#hours').textContent=c.hours
  $('#map').hidden=!link(c.map);$('#map').href=c.map
  html('#notices',c.notices.filter(n=>!n.until||n.until>=today).map(n=>'<p>'+esc(n.text)+'</p>').join(''))
- html('#people',c.people.map(p=>'<a href="tel:'+tel(p.phone)+'">'+esc(p.phone)+' · '+esc(p.name.replace(/, флорист$/,''))+'</a>').join(''))
+ const manager=p=>/руководител/iu.test(p.name)
+ const phoneLink=p=>'<a href="tel:'+tel(p.phone)+'">'+esc(p.phone)+'</a>'
+ const staff=c.people.filter(p=>!manager(p)),heads=c.people.filter(manager)
+ const cooperation='Для связи и сотрудничества'
+ html('#people',staff.map(p=>'<a href="tel:'+tel(p.phone)+'">'+esc(p.phone)+' · '+esc(p.name.replace(/, флорист$/,''))+'</a>').join('')+
+  heads.map(p=>'<span class="cooperation">'+cooperation+'</span><a href="tel:'+tel(p.phone)+'">'+esc(p.phone)+' · '+esc(p.name.split(',')[0])+'</a>').join(''))
  html('#links',[...(link(c.vk)?[{name:'Мы ВКонтакте',url:c.vk}]:[]),...c.links].filter(x=>link(x.url)).map(x=>'<a class="link" target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.name)+' ↗</a>').join(''))
- html('#visit',c.people.map(p=>'<div><dt>'+esc(p.name)+'</dt><dd><a href="tel:'+tel(p.phone)+'">'+esc(p.phone)+'</a></dd></div>').join('')+'<div><dt>Лавка</dt><dd>'+esc(c.address)+'</dd></div><div><dt>Часы работы</dt><dd>'+esc(c.hours)+'</dd></div>')
+ html('#visit',staff.map(p=>'<div><dt>'+esc(p.name)+'</dt><dd>'+phoneLink(p)+'</dd></div>').join('')+
+  '<div><dt>Лавка</dt><dd>'+esc(c.address)+'</dd></div><div><dt>Часы работы</dt><dd>'+esc(c.hours)+'</dd></div>'+
+  heads.map(p=>'<div class="headContact"><dt>'+cooperation+'</dt><dd>'+esc(p.name)+'</dd><dd>'+phoneLink(p)+'</dd></div>').join(''))
 }
 function paintSections(){
  $$('.own').forEach(el=>el.remove())

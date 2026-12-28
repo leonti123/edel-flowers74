@@ -472,3 +472,12 @@ body{transition:opacity .2s}
 .chosen #shots{grid-column:1/3;order:9}.chosen:has(#shots button){grid-template-rows:auto auto auto}}
 body[data-head=Text] :is(h1,h2,h3,summary,#total,.product strong,.gifts span,.study strong,blockquote){font-family:Text,Arial,sans-serif;letter-spacing:-.03em}
 body[data-head=Text] h1{font-size:clamp(38px,5vw,72px)}
+.visit .headContact{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px}
+.visit .headContact dd:first-of-type{font-size:15px;font-weight:500;line-height:1.45;margin:5px 0}
+.cooperation{display:block;color:var(--gold);font-size:14px;margin-top:12px}
+.gifts img[src$="/gnome.webp"]{object-position:center top}
+.gifts img[src$="/avocado.webp"]{object-position:center top}
+@media(max-width:600px){
+ .filters:not([hidden]):has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr)}
+ .visit>img{aspect-ratio:3/4}
+}
