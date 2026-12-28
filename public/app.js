@@ -398,7 +398,7 @@ form.onsubmit=async e=>{
  const send=$('#send');send.textContent='Отправляем…'
  for(const el of form.elements)el.disabled=true
  try{
-   const res=await fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,event}),signal:AbortSignal.timeout(25000)})
+   const res=await fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...{...data,event},source:window.bookSource}),signal:AbortSignal.timeout(25000)})
    if(res.status===409&&await renew())return
    if(!res.ok||!(await res.json()).ok)throw Error(res.status)
    event=null
