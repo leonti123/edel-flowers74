@@ -53,7 +53,7 @@
     dialog::backdrop{background:#0007}form,label{display:grid;gap:8px}form{gap:15px}input{width:100%;min-width:0}label{min-width:0;font-size:16px}
     .agree{display:block;font-size:14px}.agree input{width:auto}button[type=submit]{background:#312921;color:white}output{white-space:normal}
    </style><section><h2>Работы на заказ</h2><div class="cards"></div></section>
-   <dialog><form><strong></strong><label>Ваше имя<input name="person" required minlength="2" maxlength="70"></label>
+   <dialog class="ym-hide-content"><form class="ym-disable-keys"><strong></strong><label>Ваше имя<input name="person" required minlength="2" maxlength="70"></label>
    <label>Телефон<input name="phone" type="tel" required maxlength="25"></label><label>Желаемая дата<input name="date" type="date" required></label>
    <label>Пожелания<input name="details" maxlength="380"></label>
    <label class="agree"><input required type="checkbox"> Согласен на обработку имени, телефона и пожеланий для ответа на ${demo?'тестовую заявку разработчику':'заявку'}</label><output role="status"></output><button type="submit">${demo?'Тестовая заявка':'Оставить заявку'}</button><button type="button">Закрыть</button></form></dialog>`

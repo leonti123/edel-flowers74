@@ -402,7 +402,7 @@ form.onsubmit=async e=>{
    if(res.status===409&&await renew())return
    if(!res.ok||!(await res.json()).ok)throw Error(res.status)
    event=null
-   form.reset();form.hidden=true;$('#thanks').hidden=false;current=''
+   form.reset();form.hidden=true;$('#thanks').hidden=false;current='';window.metric?.('lead')
  }catch{
    const p=site.contacts.people[0]
    error.innerHTML='Отправка не подтверждена. Данные сохранены в форме. Телефон лавки <a href="tel:'+tel(p.phone)+'">'+esc(p.phone)+'</a>.'

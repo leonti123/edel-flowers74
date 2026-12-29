@@ -563,3 +563,17 @@ body[data-head=Text] h1{font-size:clamp(38px,5vw,72px)}
  #accessoryList small{align-self:start;margin-top:3px}
  #accessoryList button:after{content:'↗';grid-area:1/3/3/4;font-size:19px;color:var(--gold);padding:10px}
 }
+/* Настройки cookie */
+
+#cookieSettings{font-weight:500;color:inherit;font-size:14px;padding:9px 0}
+#cookieSettings:hover,#cookiePanel a{text-decoration:underline;text-underline-offset:3px}
+#cookiePanel{position:fixed;z-index:90;left:18px;bottom:18px;width:min(410px,calc(100% - 24px));padding:17px 19px;border-radius:14px;background:#fff;color:#274631;box-shadow:0 6px 36px #27463138;font-size:14px;line-height:1.4;max-height:70dvh;overflow:auto}
+#cookiePanel strong{font-size:17px}
+#cookiePanel p{margin:5px 0}
+#cookieStatus:empty{display:none}
+#cookiePanel div{display:flex;gap:8px;margin-top:12px}
+#cookiePanel button{flex:1;min-height:44px;padding:7px;border-radius:12px;border:1px solid #274631;font-weight:600;background:white;color:#274631}
+#cookiePanel button:hover,#cookiePanel button:focus-visible{background:#f5e8cd}
+@media(max-width:600px){#cookiePanel{left:12px;bottom:12px;padding:12px 14px;font-size:13px}}
+
+#cookieYes{background:#274631!important;color:white!important}#cookiePanel button{font:600 14px/1.3 Text,sans-serif}

@@ -3,18 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="https://edel74.ru/">
+<meta property="og:url" content="https://edel74.ru/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Эдель • Букеты с доставкой в Челябинске">
+<meta property="og:description" content="Выберите букет и примерьте надпись на открытке. Доставка по Челябинску и самовывоз с Горького, 12А.">
+<meta property="og:image" content="https://edel74.ru/img/432.webp">
+<script defer src="preferences.js?v=1"></script>
 <meta name="theme-color" content="#faf6ea">
 <meta name="description" content="Букеты, корзины и композиции от 650 ₽ в Челябинске. Горького, 12А. Доставка по городу, открытка с вашими словами.">
 <title>Эдель • Цветочная лавка в Челябинске</title>
 <link rel="icon" href="img/flower.webp">
 <link rel="preload" href="fonts/cormorantgaramond-normal-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script src="early.js?v=1"></script>
 <script defer src="data.js?v=2"></script>
-<script defer src="app.js?v=4"></script>
-<script defer src="book-site.js"></script>
+<script defer src="app.js?v=5"></script>
+<script defer src="book-site.js?v=2"></script>
 </head>
 <body id="top">
 <div id="banner" data-panel="look" hidden></div>
@@ -35,12 +41,12 @@
 <div class="portrait" id="portrait">
 <div class="frame"><div class="shot">
 <img data-img="hero" width="960" height="1280" alt="Букет с открыткой" fetchpriority="high">
-<div class="inscription"><span id="ink"></span></div>
+<div class="inscription"><span class="ym-hide-content" id="ink"></span></div>
 </div></div>
 </div>
 <div class="write">
 <label for="greeting" data-t="hero.label">Примерьте надпись на открытке</label>
-<div class="field"><svg viewBox="0 0 24 24"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4M4 20h16"/></svg><input id="greeting" type="text" maxlength="36" placeholder="Например, Люблю тебя!" value="С днём рождения!"><small id="count"></small></div>
+<div class="field"><svg viewBox="0 0 24 24"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4M4 20h16"/></svg><input class="ym-disable-keys ym-hide-content" id="greeting" type="text" maxlength="36" placeholder="Например, Люблю тебя!" value="С днём рождения!"><small id="count"></small></div>
 <div class="actions"><button class="primary" id="heroOrder" data-t="hero.button">Выбрать корзину</button><a class="link" href="#catalog"><span class="lt" data-t="hero.link">Все букеты</span> <span aria-hidden="true">↓</span></a></div>
 </div>
 </div>
@@ -126,12 +132,12 @@
 <div data-panel="contacts"><h3 data-t="contacts.city">Челябинск</h3><p><span class="address"></span><br><span id="hours"></span></p><div id="notices"></div><a class="link" id="map" target="_blank" rel="noopener">Открыть на карте ↗</a></div>
 <div data-panel="contacts"><h3 data-t="contacts.people">Контакты</h3><p id="people"></p><div id="links"></div></div>
 </div>
-<div class="wrap legal"><a href="privacy.html">Политика обработки данных</a><a href="#master">Вход для мастера</a></div></footer>
-<dialog id="order" aria-labelledby="nameOf">
+<div class="wrap legal"><a href="privacy.html">Политика обработки данных</a><button id="cookieSettings" type="button" aria-controls="cookiePanel" aria-expanded="false">Настройки cookie</button><a href="#master">Вход для мастера</a></div></footer>
+<dialog id="order" class="ym-hide-content ym-disable-keys" aria-labelledby="nameOf">
 <button class="close" aria-label="Закрыть">×</button>
 <div class="layout">
 <div class="chosen"><img id="photo" alt=""><div id="shots"></div><h2 id="nameOf"></h2><p id="description"></p></div>
-<form id="request" novalidate>
+<form class="ym-disable-keys" id="request" novalidate>
 <button type="button" class="border" id="pair" hidden>Выбрать букет к подарку</button>
 <label id="budgetBox" hidden>Бюджет на цветы, ₽<input id="budget" inputmode="numeric" maxlength="7" placeholder="По желанию"></label>
 <label>Текст открытки<input id="card" maxlength="36" placeholder="По желанию"></label>
@@ -148,4 +154,11 @@
 <div id="thanks" hidden role="status"><h3 data-t="done.title">Спасибо, заявка принята!</h3><p data-t="done.text">Флорист свяжется с вами, чтобы уточнить состав, стоимость и время.</p><button class="border" id="back">Вернуться на сайт</button></div>
 </div>
 </dialog>
+<aside id="cookiePanel" class="ym-hide-content" aria-labelledby="cookieTitle" hidden>
+<strong id="cookieTitle">Настройки cookie</strong>
+<p>С вашего разрешения Яндекс Метрика и Вебвизор запишут действия на сайте. Данные из формы скрыты. Заказать можно и без аналитики.</p>
+<a href="analytics.html" target="_blank" rel="noopener">Условия согласия</a> · <a href="privacy.html#cookies" target="_blank" rel="noopener">Политика и cookie</a>
+<p id="cookieStatus" role="status"></p>
+<div><button id="cookieNo" type="button">Только необходимые</button><button id="cookieYes" type="button">Разрешить аналитику</button></div>
+</aside>
 </body></html>
