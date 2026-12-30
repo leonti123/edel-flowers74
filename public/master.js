@@ -28,6 +28,7 @@ const menuBtn=el('button',{type:'button',class:'mBtn',html:svg(ICON.menu)+'<span
 const modeBtn=el('button',{type:'button',class:'mBtn',onclick:()=>setEditing(!editing)})
 const undoBtn=icon('undo','Отменить последнюю правку',back1)
 const saveBtn=button('Сохранить',save,'mMain')
+const saveBouquet=button('Сохранить букет',save,'mMain mWide')
 const quickAdd=button('Добавить букет',addBouquet,'mMain mQuickAdd')
 const bar=el('div',{id:'mBar'},quickAdd,menuBtn,modeBtn,undoBtn,status,saveBtn,el('button',{type:'button',class:'mBtn mExit','aria-label':'Выйти',html:svg(ICON.x)+'<span>Выйти</span>',onclick:leave}))
 const picker=el('dialog',{id:'mPicker','aria-label':'Выбор фотографии'})
@@ -47,8 +48,10 @@ function refresh(){
 }
 function state(){
  status.textContent=dirty?'Есть несохранённые правки':'Всё на сайте'
- saveBtn.disabled=!dirty||saving
+ const busy=saving?'Сохраняю…':preparing?'Готовлю фото…':''
+ saveBtn.disabled=saveBouquet.disabled=!dirty||!!busy
  saveBtn.textContent=saving?'Сохраняю…':'Сохранить'
+ saveBouquet.textContent=busy||'Сохранить букет'
  undoBtn.disabled=!undo.length
 }
 function settle(){
@@ -109,9 +112,9 @@ const take=data=>{rev=data.rev;past=data.history;return complete(data.shop)}
 const base64=blob=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob)})
 // Уже отправленные фото повторно не загружаем
 const sent=new Map()
-let saving=false
+let saving=false,preparing=0
 async function save(){
- if(saving)return
+ if(saving||preparing||!dirty)return
  const bad=problem()
  if(bad){go(bad[1],bad[2]??null);say2(bad[0]);return}
  settle();closeBubble()
@@ -131,12 +134,19 @@ async function save(){
   // Пока шла отправка, мастер мог продолжить правку
   if(burst)settle()
   dirty=last!==was
-  site=JSON.parse(swap(last))
+  // Сохраняем ссылки на объекты, с которыми работают открытые поля.
+  function replacePhotos(obj){
+   for(const [key,value] of Object.entries(obj)){
+    if(value&&typeof value==='object')replacePhotos(value)
+    else if(typeof value==='string')obj[key]=swap(value)
+   }
+  }
+  if(fresh.length)replacePhotos(site)
   undo.forEach((t,i)=>{undo[i]=swap(t)})
   settle();refresh()
   if(!panel.hidden&&!panel.contains(document.activeElement))draw()
   sent.clear()
-  say2('Сохранено. Правки уже на сайте.')
+  say2(dirty?'Сохранено. Для последних правок нажмите «Сохранить» ещё раз.':'Сохранено. Правки уже на сайте.')
  }catch(e){
   if(e.status===400)sent.clear()
   if(e.status===401)login()
@@ -274,11 +284,15 @@ function upload(label,done,multiple=false,fill='#fff'){
  input.onchange=async()=>{
   const files=[...input.files],ids=[]
   input.value=''
-  say2(files.length>1?'Готовлю фотографии…':'Готовлю фото…')
-  let trouble=''
-  for(const f of files)try{ids.push(await convert(f,fill))}catch(e){trouble=e.message||'Фото не сохранилось. Проверьте свободное место.'}
-  if(ids.length)done(ids)
-  say2(trouble||(ids.length>1?'Фотографии добавлены':'Фото добавлено'))
+  if(!files.length)return
+  preparing++;state()
+  try{
+   say2(files.length>1?'Готовлю фотографии…':'Готовлю фото…')
+   let trouble=''
+   for(const f of files)try{ids.push(await convert(f,fill))}catch(e){trouble=e.message||'Фото не сохранилось. Проверьте свободное место.'}
+   if(ids.length)done(ids)
+   say2(trouble||(ids.length>1?'Фотографии добавлены':'Фото добавлено'))
+  }finally{preparing--;state()}
  }
  return el('label',{class:'mBtn mMain mUpload'},label,input)
 }
@@ -341,7 +355,8 @@ function goodView(){
   select('Раздел',Object.entries(KINDS),g.kind,v=>{g.kind=v}),
   ...(g.kind==='bouquet'?[
    el('div',{class:'mField'},el('span',{textContent:'Категории'}),el('div',{class:'mTags'},site.cats.map(c=>check(c,g.cats.includes(c),on=>{g.cats=site.cats.filter(x=>x===c?on:g.cats.includes(x))})))),
-   select('Оттенок для подбора',[['','Не указан'],...site.tones.map(t=>[t.name,t.name])],g.tone,v=>{g.tone=v})]:[]),
+   select('Оттенок для подбора',[['','Не указан'],...site.tones.map(t=>[t.name,t.name])],g.tone,v=>{g.tone=v}),
+   saveBouquet,note('Вместе с букетом сохранятся все правки на сайте.')]:[]),
   el('div',{class:'mRow'},
    button('Сделать копию',()=>{const id=newId();change(()=>site.goods.splice(site.goods.indexOf(g)+1,0,{...structuredClone(g),id,title:(g.title+' (копия)').slice(0,65)}));go('good',id)}),
    button('Удалить',()=>removeGood(g),'mDanger'))]
