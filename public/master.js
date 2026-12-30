@@ -28,7 +28,8 @@ const menuBtn=el('button',{type:'button',class:'mBtn',html:svg(ICON.menu)+'<span
 const modeBtn=el('button',{type:'button',class:'mBtn',onclick:()=>setEditing(!editing)})
 const undoBtn=icon('undo','Отменить последнюю правку',back1)
 const saveBtn=button('Сохранить',save,'mMain')
-const bar=el('div',{id:'mBar'},menuBtn,modeBtn,undoBtn,status,saveBtn,el('button',{type:'button',class:'mBtn mExit','aria-label':'Выйти',html:svg(ICON.x)+'<span>Выйти</span>',onclick:leave}))
+const quickAdd=button('Добавить букет',addBouquet,'mMain mQuickAdd')
+const bar=el('div',{id:'mBar'},quickAdd,menuBtn,modeBtn,undoBtn,status,saveBtn,el('button',{type:'button',class:'mBtn mExit','aria-label':'Выйти',html:svg(ICON.x)+'<span>Выйти</span>',onclick:leave}))
 const picker=el('dialog',{id:'mPicker','aria-label':'Выбор фотографии'})
 document.body.append(bar,panel,toast,picker)
 let toastTimer
@@ -301,10 +302,21 @@ const stateOf=g=>g.hidden?'hidden':g.out?'out':'on'
 const setState=(g,v)=>{g.hidden=v==='hidden';g.out=v==='out'}
 let kind='bouquet'
 const newId=()=>Math.max(0,...site.goods.map(g=>g.id),...base.goods.map(g=>g.id))+1
+function addBouquet(){
+ kind='bouquet'
+ addGood()
+}
 function addGood(){
+ // Если карточку закрыли до заполнения, продолжим с её фотографиями.
+ const unfinished=site.goods.find(g=>g.kind===kind&&!g.title.trim())
+ if(unfinished){
+  go('good',unfinished.id)
+  say2('Сначала впишите название в начатой карточке.')
+  return
+ }
  const id=newId()
  change(()=>site.goods.splice(Math.max(0,site.goods.findIndex(g=>g.kind===kind)),0,{id,kind,title:'',text:'',price:0,priceNote:'',cats:[],tone:'',images:[],out:false,hidden:false}))
- go('good',id);body.querySelector('input')?.focus()
+ go('good',id)
 }
 function removeGood(g){
  if(site.heroGood===g.id)return say2('Этот букет открывает кнопка первого экрана. Сначала выберите там другой в разделе «Фотографии оформления» или скройте этот.')
@@ -383,6 +395,7 @@ function priceRow(list,i){
 const newRow=()=>({name:'',price:0,to:0,image:'',hidden:false})
 const VIEWS={
  home:['Что поменять',()=>[
+  button('Добавить букет',addBouquet,'mMain mWide mQuickAdd'),
   note('Нажмите на текст, фото или букет прямо на странице, и рядом откроется правка. Заявки, цены и всё остальное есть в разделах ниже.'),
   el('nav',{class:'mMenu'},[
    ['orders','Заявки','Все заявки с сайта за 30 дней'],
@@ -550,6 +563,7 @@ document.addEventListener('click',e=>{
  const stop=()=>{e.preventDefault();e.stopPropagation()}
  if(hit('#prev,#next,.filters,#tones,#more,#colors,.quant,.field,#burger'))return
  const text=hit('[data-t]'),card=hit('[data-card]'),image=hit('[data-img]'),mine=hit('[data-section]'),area=hit('[data-panel]'),anchor=hit('a')
+ if(hit('.actions a[href="#catalog"]')){stop();kind='bouquet';return go('goods')}
  if(text){stop();return editText(text,text.dataset.t)}
  if(card){stop();const g=good(card.dataset.card);kind=g.kind;return go('good',g.id,false)}
  if(image||hit('.portrait')){stop();return spot(image?image.dataset.img:'hero')}

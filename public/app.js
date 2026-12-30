@@ -478,7 +478,7 @@ function openMaster(){
  if(window.masterMode||location.hash!=='#master')return
  window.masterMode=true
  const css=document.createElement('link'),js=document.createElement('script')
- css.rel='stylesheet';css.href='master.css?v=3';js.src='master.js?v=2'
+ css.rel='stylesheet';css.href='master.css?v=4';js.src='master.js?v=3'
  js.onerror=()=>{window.masterMode=false}
  document.head.append(css,js)
 }
