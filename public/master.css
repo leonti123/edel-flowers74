@@ -179,3 +179,9 @@ body:has(#mPanel:not([hidden]),#mBubble) #mBar .mQuickAdd{display:none}
  #mBar .mBtn{padding-inline:5px}
  #mBar .mExit{width:36px}
 }
+.mWork .mVisibility{grid-column:1/-1}
+.mVisibility:not(.mMain){color:var(--g);border-color:var(--g)}
+.mVideoRow{display:flex;align-items:center;gap:14px;margin:8px 0}
+.mVideoRow video{background:#121710;width:46%;height:174px;object-fit:contain;border-radius:8px}
+.mVideo .mUpload{margin:6px 0}
+.mVideo .mNote{margin:4px 0}

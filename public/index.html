@@ -17,10 +17,10 @@
 <link rel="preload" href="img/432.webp" as="image" fetchpriority="high">
 <link rel="preload" href="fonts/cormorantgaramond-normal-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script src="early.js?v=1"></script>
 <script defer src="data.js?v=2"></script>
-<script defer src="app.js?v=7"></script>
+<script defer src="app.js?v=8"></script>
 <script defer src="book-site.js?v=2"></script>
 </head>
 <body id="top">
@@ -137,7 +137,7 @@
 <dialog id="order" class="ym-hide-content ym-disable-keys" aria-labelledby="nameOf">
 <button class="close" aria-label="Закрыть">×</button>
 <div class="layout">
-<div class="chosen"><img id="photo" alt=""><div id="shots"></div><h2 id="nameOf"></h2><p id="description"></p></div>
+<div class="chosen"><img id="photo" alt=""><video id="clip" playsinline controls muted preload="none" hidden></video><div id="shots"></div><h2 id="nameOf"></h2><p id="description"></p></div>
 <form class="ym-disable-keys" id="request" novalidate>
 <button type="button" class="border" id="pair" hidden>Выбрать букет к подарку</button>
 <label id="budgetBox" hidden>Бюджет на цветы, ₽<input id="budget" inputmode="numeric" maxlength="7" placeholder="По желанию"></label>

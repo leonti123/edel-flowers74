@@ -48,7 +48,7 @@ function refresh(){
 }
 function state(){
  status.textContent=dirty?'Есть несохранённые правки':'Всё на сайте'
- const busy=saving?'Сохраняю…':preparing?'Готовлю фото…':''
+ const busy=saving?'Сохраняю…':videoStatus||(preparing?'Готовлю фото…':'')
  saveBtn.disabled=saveBouquet.disabled=!dirty||!!busy
  saveBtn.textContent=saving?'Сохраняю…':'Сохранить'
  saveBouquet.textContent=busy||'Сохранить букет'
@@ -84,6 +84,7 @@ const isInt=(n,min=0)=>Number.isInteger(n)&&n>=min&&n<=1000000
 const okLink=u=>link(u)||site.sections.some(s=>'#'+s.id===u)||u==='#contacts'
 function problem(){
  for(const g of site.goods){
+  if(g.videos?.length&&!g.images.length)return ['Добавьте фото для обложки видео','good',g.id]
   if(!g.title.trim())return ['Впишите название','good',g.id]
   if(!isInt(g.price))return ['Проверьте цену в карточке «'+g.title+'»','good',g.id]
  }
@@ -112,7 +113,7 @@ const take=data=>{rev=data.rev;past=data.history;return complete(data.shop)}
 const base64=blob=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob)})
 // Уже отправленные фото повторно не загружаем
 const sent=new Map()
-let saving=false,preparing=0
+let saving=false,preparing=0,videoStatus=''
 async function save(){
  if(saving||preparing||!dirty)return
  const bad=problem()
@@ -333,10 +334,77 @@ function addGood(){
  go('good',id)
 }
 function removeGood(g){
+ ask('Удалить карточку?',g.title||'Без названия',[
+  ['Отмена',()=>{}],['Удалить',()=>deleteGood(g)]])
+}
+function deleteGood(g){
  if(site.heroGood===g.id)return say2('Этот букет открывает кнопка первого экрана. Сначала выберите там другой в разделе «Фотографии оформления» или скройте этот.')
  change(()=>site.goods.splice(site.goods.indexOf(g),1),true)
  if(view==='good')go('goods')
  say2('Удалено. Вернуть можно стрелкой отмены.')
+}
+function visibilityButton(g){
+ const label=g.hidden?'Вернуть на витрину':g.kind==='bouquet'?'Скрыть букет':'Скрыть с витрины'
+ return button(label,()=>{
+  change(()=>{g.hidden=!g.hidden},true)
+  say2((g.hidden?'Скрыт. Карточка останется в кабинете.':g.out?'Вернётся с отметкой «Нет в наличии».':'Вернётся на витрину.')+' Нажмите «Сохранить».')
+ },'mVisibility'+(g.hidden?' mMain':''))
+}
+async function coverForVideo(url){
+ const video=el('video',{muted:true,playsInline:true,preload:'auto'})
+ try{
+  await new Promise((ok,no)=>{
+   const timer=setTimeout(()=>no(Error()),15000)
+   video.onerror=()=>{clearTimeout(timer);no(Error())}
+   video.onloadedmetadata=()=>{video.currentTime=video.duration*.42}
+   video.onseeked=()=>{clearTimeout(timer);ok()}
+   video.src=url
+  })
+  const canvas=el('canvas',{width:video.videoWidth,height:video.videoHeight})
+  canvas.getContext('2d').drawImage(video,0,0)
+  return await convert(await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.94)),'#fff')
+ }finally{video.removeAttribute('src');video.load()}
+}
+function videoField(g){
+ const videos=g.videos||[]
+ const input=el('input',{type:'file',accept:'video/mp4,video/quicktime,.mov,.mp4,.m4v'})
+ const info=note('До 3 роликов по 30 секунд, до 64 МБ каждый. MP4 или MOV. На витрине без звука.')
+ input.onchange=async()=>{
+  const file=input.files[0];input.value=''
+  if(!file)return
+  if(preparing||saving)return say2('Дождитесь окончания загрузки.')
+  if(!file.size||file.size>64000000)return say2('Выберите видео до 64 МБ.')
+  preparing++
+  const progress=t=>{videoStatus=info.textContent=t;state()}
+  try{
+   const size=2000000,total=Math.ceil(file.size/size)
+   const batch=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('')
+   let url
+   for(let part=0;part<total;part++){
+    progress(part===total-1?'Готовлю видео…':'Загружаю видео · '+Math.round(100*part/total)+'%')
+    const video=await base64(file.slice(part*size,(part+1)*size))
+    url=(await api('upload',{video,part,total,batch})).video
+   }
+   if(!url)throw Error('Видео не загрузилось. Выберите его ещё раз.')
+   let cover
+   if(!g.images.length)try{cover=await coverForVideo(url)}catch{}
+   if(!site.goods.includes(g))return say2('Карточка изменилась. Добавьте ролик ещё раз.')
+   change(()=>{
+    ;(g.videos??=[]).push(url)
+    if(cover&&!g.images.length)g.images.push(cover)
+   },true)
+   say2(g.images.length?'Видео добавлено. Нажмите «Сохранить».':'Видео добавлено. Выберите фото для обложки.')
+  }catch(e){
+   info.textContent=e.status===413?'Слишком большой ролик. Выберите видео до 30 секунд и 64 МБ.':e.status===400?'Не удалось прочитать видео. Попробуйте другой MP4 или MOV.':e.message
+   say2(info.textContent)
+   if(e.status===401)login()
+  }finally{videoStatus='';preparing--;state()}
+ }
+ return el('div',{class:'mField mVideo'},el('span',{textContent:'Видео букета'}),
+  videos.map((src,i)=>el('div',{class:'mVideoRow'},
+   el('video',{controls:true,playsInline:true,muted:true,preload:'none',poster:pic(g.images[0]),src,'aria-label':'Видео '+(i+1)}),
+   button('Убрать видео',()=>change(()=>g.videos.splice(i,1),true),'mDanger'))),
+  videos.length<3&&el('label',{class:'mBtn mUpload'},'Добавить видео',input),info)
 }
 function goodView(){
  const g=good(arg)
@@ -347,8 +415,9 @@ function goodView(){
     icon('back','Раньше',()=>change(()=>{[g.images[i-1],g.images[i]]=[g.images[i],g.images[i-1]]},true),{disabled:!i}),
     icon('del','Убрать фото',()=>change(()=>g.images.splice(i,1),true)))))),
    el('div',{class:'mRow'},upload('Добавить фото',ids=>change(()=>g.images.push(...ids.slice(0,15-g.images.length)),true),true),button('Выбрать с сайта',()=>choosePhoto('Фото букета',id=>change(()=>g.images.push(id),true))))),
+  videoField(g),
   field('Название',g.title,v=>{g.title=v},{max:65}),
-  select('Показывать',STATES,stateOf(g),v=>setState(g,v)),
+  select('Показывать',STATES,stateOf(g),v=>setState(g,v)),visibilityButton(g),
   number('Цена, ₽',g.price||'',v=>{g.price=Math.max(0,v)},{hint:'Можно оставить пустой, тогда цену уточнит флорист'}),
   field('Или цена словами',g.priceNote,v=>{g.priceNote=v},{max:40,placeholder:'600–1 200 ₽',hint:'Показывается, когда поле выше пустое'}),
   field('Описание и состав',g.text,v=>{g.text=v},{rows:4,max:600}),
@@ -439,7 +508,7 @@ const VIEWS={
     return el('div',{class:'mWork '+stateOf(g)},
      el('button',{type:'button',class:'mOpen',onclick:()=>go('good',g.id)},thumb(g.images[0]),el('span',{textContent:g.title||'Без названия'})),
      el('span',{class:'mTools'},icon('up','Выше',()=>move(g,-1),{disabled:!i}),icon('down','Ниже',()=>move(g,1),{disabled:i===list.length-1}),icon('del','Удалить',()=>removeGood(g))),
-     el('div',{class:'mPair'},st,el('label',{class:'mPrice'},price,'₽')))
+     el('div',{class:'mPair'},st,el('label',{class:'mPrice'},price,'₽')),visibilityButton(g))
    })]
  }],
  good:['Карточка',goodView],

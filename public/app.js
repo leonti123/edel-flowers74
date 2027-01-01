@@ -99,6 +99,7 @@ function pick(host,label,on,act,color){
 }
 const painted={}
 const html=(sel,text)=>{if(painted[sel]!==text)$(sel).innerHTML=painted[sel]=text}
+const videoBadge=g=>g.videos?.length?'<span class="videoBadge"><span aria-hidden="true">▶</span> Видео</span>':''
 function paintGoods(){
  const bouquets=site.goods.filter(g=>g.kind==='bouquet'&&!g.hidden)
  $('#priceSwitch').hidden=!bouquets.some(exact)||bouquets.every(exact)
@@ -118,7 +119,7 @@ function paintGoods(){
  $('#goods').className='grid '+(items.length>=5?'mosaic':'count'+items.length)
  html('#goods',items.slice(0,limit).map((g,i)=>{
   const lead=i===0&&items.length>=5,small=g.out?say('out'):add&&g.price?money(g.price+add.price)+' с подарком':priceOf(g)||'Под ваш бюджет'
-  return '<button class="product'+(lead?' featured':'')+(g.out?' out':'')+'" data-order="'+g.id+'" data-card="'+g.id+'">'+picture(g.images[0],g.text)+'<span class="caption"><strong>'+esc(g.title)+'</strong>'+(small?'<small>'+esc(small)+'</small>':'')+'</span></button>'
+  return '<button class="product'+(lead?' featured':'')+(g.out?' out':'')+'" data-order="'+g.id+'" data-card="'+g.id+'">'+picture(g.images[0],g.text)+videoBadge(g)+'<span class="caption"><strong>'+esc(g.title)+'</strong>'+(small?'<small>'+esc(small)+'</small>':'')+'</span></button>'
  }).join(''))
  const left=items.length-limit
  $('#more').hidden=left<=0
@@ -127,7 +128,7 @@ function paintGoods(){
  const giftList=site.goods.filter(g=>g.kind==='gift'&&!g.hidden)
  const giftButton=g=>{
   const small=g.out?say('out'):priceOf(g)||'Уточнить цену'
-  return '<button data-order="'+g.id+'" data-card="'+g.id+'"'+(g.out?' class="out"':'')+'>'+picture(g.images[0])+'<span>'+esc(g.title)+'</span><small>'+esc(small)+'</small></button>'
+  return '<button data-order="'+g.id+'" data-card="'+g.id+'"'+(g.out?' class="out"':'')+'>'+picture(g.images[0])+videoBadge(g)+'<span>'+esc(g.title)+'</span><small>'+esc(small)+'</small></button>'
  }
  const accessories=giftList.filter(g=>!g.price)
  html('#gifts',giftList.filter(g=>g.price).map(giftButton).join(''))
@@ -307,6 +308,29 @@ function describe(){
  $('#description').textContent=current==='tulip'?qty.value+' шт. · '+SHADES[shade]+' · '+(deal()?money(Number(qty.value)*site.tulips.price)+' за цветы':'Цена по запросу'):
   current==='own'?say('ownText'):[g.text.replace(/([^.!?…])$/,'$1.'),g.out?say('out')+'.':'',g.price?'Цена '+money(g.price)+'.':g.priceNote?'Цена '+g.priceNote.toLowerCase()+'.':'',g.price||g.priceNote?'':say(g.kind==='gift'?'gift':'good')].filter(Boolean).join(' ')
 }
+const clip=$('#clip')
+function stopVideo(){
+ clip.pause()
+ clip.hidden=true
+ clip.removeAttribute('src')
+ clip.load()
+}
+function showShot(shot){
+ const g=good(current),isVideo=shot.hasAttribute('data-video')
+ const frame=$('.chosen .frame')
+ if(frame)frame.hidden=isVideo
+ $('#photo').hidden=isVideo||!!frame
+ if(isVideo){
+  clip.src=g.videos[Number(shot.dataset.video)]
+  clip.hidden=false
+  clip.play().catch(()=>{})
+ }else{
+  stopVideo()
+  $('#photo').src=pic(g.images[Number(shot.dataset.shot)])
+ }
+ $$('#shots button').forEach(b=>b.setAttribute('aria-pressed',String(b===shot)))
+ $('.layout').scrollTop=0
+}
 function openOrder(id){
  if(!busy)renderOrder(id)
 }
@@ -314,7 +338,8 @@ function renderOrder(id){
  const flowers=id==='tulip'
  if(flowers&&!estimate())return qty.focus()
  const g=good(id)
- if(!flowers&&id!=='own'&&!g)return
+ if(!flowers&&id!=='own'&&(!g||g.hidden))return
+ stopVideo()
  const changeItem=current!==id
  if(changeItem){$('#wish').value='';budget.value='';day.value=flowers&&site.tulips.day>=today?site.tulips.day:''}
  current=id
@@ -337,7 +362,12 @@ function renderOrder(id){
    $('#photo').after(clone)
  }
  $('#photo').src=pic(g?.images[0]);$('#photo').alt=g?.title||''
- $('#shots').innerHTML=!post&&g?.images.length>1?g.images.map((k,i)=>'<button type="button" data-shot="'+i+'" aria-label="Фото '+(i+1)+'" aria-pressed="'+!i+'">'+picture(k)+'</button>').join(''):''
+ const videos=g?.videos||[]
+ const stills=post?g.images.slice(0,1):g?.images||[]
+ $('#shots').innerHTML=(stills.length>1||videos.length?stills.map((k,i)=>'<button type="button" data-shot="'+i+'" aria-label="Фото '+(i+1)+'" aria-pressed="'+!i+'">'+picture(k)+'</button>').join(''):'')+
+  videos.map((_,i)=>'<button type="button" data-video="'+i+'" aria-pressed="false"><span aria-hidden="true">▶</span> Видео'+(videos.length>1?' '+(i+1):'')+'</button>').join('')
+ clip.poster=pic(stills[0])
+ clip.setAttribute('aria-label','Видео · '+(g?.title||''))
  $('#card').value=personalized||g?.id===site.heroGood?clean(greeting.value):''
  write()
  form.hidden=false;$('#thanks').hidden=true;error.textContent=''
@@ -346,15 +376,19 @@ function renderOrder(id){
 }
 $('#card').oninput=()=>{personalized=true;greeting.value=$('#card').value;write()}
 document.addEventListener('click',e=>{
- const target=e.target.closest('[data-order]'),shot=e.target.closest('[data-shot]')
- if(shot){$('#photo').src=pic(good(current).images[shot.dataset.shot]);$$('[data-shot]').forEach(b=>b.setAttribute('aria-pressed',b===shot))}
- if(target)openOrder(/^\d+$/.test(target.dataset.order)?Number(target.dataset.order):target.dataset.order)
+ const target=e.target.closest('[data-order]'),shot=e.target.closest('#shots button')
+ if(shot)showShot(shot)
+ if(target){
+  openOrder(/^\d+$/.test(target.dataset.order)?Number(target.dataset.order):target.dataset.order)
+  if(e.target.closest('.videoBadge'))$('#shots [data-video]')?.click()
+ }
 })
-$('#heroOrder').onclick=()=>openOrder(site.heroGood)
+const heroAvailable=()=>good(site.heroGood)&&!good(site.heroGood).hidden
+$('#heroOrder').onclick=()=>openOrder(heroAvailable()?site.heroGood:'own')
 const closeOrder=()=>{if(!busy)modal.close()}
 $('.close').onclick=$('#back').onclick=closeOrder
 modal.onclick=e=>{if(e.target===modal)closeOrder()}
-modal.onclose=()=>{if(!$('#thanks').hidden){pairedId=0;paintGoods();personalized=false;greeting.value=sample;write()}}
+modal.onclose=()=>{stopVideo();if(!$('#thanks').hidden){pairedId=0;paintGoods();personalized=false;greeting.value=sample;write()}}
 modal.oncancel=e=>{if(busy)e.preventDefault()}
 const problem=(sel,text)=>{
  error.textContent=text
@@ -402,7 +436,7 @@ form.onsubmit=async e=>{
    if(res.status===409&&await renew())return
    if(!res.ok||!(await res.json()).ok)throw Error(res.status)
    event=null
-   form.reset();form.hidden=true;$('#thanks').hidden=false;current='';window.metric?.('lead')
+   clip.pause();form.reset();form.hidden=true;$('#thanks').hidden=false;current='';window.metric?.('lead')
  }catch{
    const p=site.contacts.people[0]
    error.innerHTML='Отправка не подтверждена. Данные сохранены в форме. Телефон лавки <a href="tel:'+tel(p.phone)+'">'+esc(p.phone)+'</a>.'
@@ -463,6 +497,7 @@ function paint(){
   if(readText(el)!==text)writeText(el,text)
   el.classList.toggle('blank',!text)
  })
+ if(!heroAvailable())$('#heroOrder').textContent='Заказать свой букет'
  $('#offer').hidden=!deal();$('#offerLate').hidden=deal()
  $('#banner').hidden=!site.banner;$('#banner').textContent=site.banner
  const css=document.documentElement.style
@@ -478,7 +513,7 @@ function openMaster(){
  if(window.masterMode||location.hash!=='#master')return
  window.masterMode=true
  const css=document.createElement('link'),js=document.createElement('script')
- css.rel='stylesheet';css.href='master.css?v=4';js.src='master.js?v=4'
+ css.rel='stylesheet';css.href='master.css?v=5';js.src='master.js?v=5'
  js.onerror=()=>{window.masterMode=false}
  document.head.append(css,js)
 }
