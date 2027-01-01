@@ -1,6 +1,6 @@
 // Режим мастера. Меняет site, страницу перерисовывает paint() из app.js.
 (()=>{
-const PAGE={goods:'#catalog',good:null,cats:'#catalog',prices:'#prices',tulips:'#spring',faq:'#delivery',reviews:'#reviews',contacts:'#contacts'}
+const PAGE={goods:'#catalog',good:null,cats:'#catalog',prices:'#prices',stock:'#prices',tulips:'#spring',faq:'#delivery',reviews:'#reviews',contacts:'#contacts'}
 const undo=[]
 let last=JSON.stringify(site),burst=0,dirty=false,editing=true,view='home',arg=null,bubble=null,paintSoon=0,typing=null,rev=0,past=[],open=false
 const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'
@@ -29,8 +29,10 @@ const modeBtn=el('button',{type:'button',class:'mBtn',onclick:()=>setEditing(!ed
 const undoBtn=icon('undo','Отменить последнюю правку',back1)
 const saveBtn=button('Сохранить',save,'mMain')
 const saveBouquet=button('Сохранить букет',save,'mMain mWide')
-const quickAdd=button('Добавить букет',addBouquet,'mMain mQuickAdd')
-const bar=el('div',{id:'mBar'},quickAdd,menuBtn,modeBtn,undoBtn,status,saveBtn,el('button',{type:'button',class:'mBtn mExit','aria-label':'Выйти',html:svg(ICON.x)+'<span>Выйти</span>',onclick:leave}))
+const quickActions=()=>el('div',{class:'mQuick'},
+ button('Добавить букет',addBouquet,'mMain mQuickAdd'),
+ button('Наличие цветов',()=>go('stock'),'mStockOpen'))
+const bar=el('div',{id:'mBar'},quickActions(),menuBtn,modeBtn,undoBtn,status,saveBtn,el('button',{type:'button',class:'mBtn mExit','aria-label':'Выйти',html:svg(ICON.x)+'<span>Выйти</span>',onclick:leave}))
 const picker=el('dialog',{id:'mPicker','aria-label':'Выбор фотографии'})
 document.body.append(bar,panel,toast,picker)
 let toastTimer
@@ -466,17 +468,32 @@ function renameList(list,i,names,apply){
 const line=(value,label,save,tools,...more)=>{const input=el('input',{value,maxLength:40,'aria-label':label});input.onchange=()=>save(input,value);return el('div',{class:'mLine'},...more,input,tools)}
 const freshName=(names,word)=>{let name=word,n=2;while(names.includes(name))name=word+' '+n++;return name}
 const touchPrices=()=>{site.pricesDate=today}
+function flowerToggle(r,extra=false){
+ const label=r.hidden?'Вернуть на сайт':extra?'Скрыть с сайта':'Скрыть цветок'
+ const toggle=button(label,()=>{
+  change(()=>{r.hidden=!r.hidden},true)
+  if(view!=='stock')say2((r.hidden?'Позиция останется только в кабинете.':'Позиция вернётся на сайт.')+' Нажмите «Сохранить».')
+ },'mVisibility'+(r.hidden?' mMain':''))
+ toggle.setAttribute('aria-label',label+' · '+r.name)
+ return toggle
+}
+function stockView(){
+ const groups=site.prices.filter(p=>p.rows.length)
+ if(!groups.length)return [note('Добавьте цветы в разделе «Цены на цветы».'),button('Цены на цветы',()=>go('prices'),'mWide')]
+ return [
+  note('Скройте или верните нужные цветы, затем нажмите «Сохранить».'),
+  ...groups.map(p=>box(p.title,null,...p.rows.map(r=>
+   el('div',{class:'mStockRow'+(r.hidden?' off':'')},
+    r.image?thumb(r.image):null,
+    el('div',{},el('b',{textContent:r.name}),el('small',{textContent:r.hidden?'Скрыт с сайта':cost(r)})),
+    flowerToggle(r)))))
+ ]
+}
 function priceRow(list,i){
  const r=list[i],num=(value,label,set)=>{const f=el('input',{value:value||'',placeholder:label,inputMode:'numeric',maxLength:7,'aria-label':label+', '+r.name});f.oninput=()=>{const n=f.value.replace(/\D/g,'');f.value=n;change(()=>{set(Number(n));touchPrices()})};return f}
  const name=el('input',{value:r.name,maxLength:60,placeholder:'Название','aria-label':'Название цветка'})
- const label=r.hidden?'Вернуть на сайт':list===site.also?'Скрыть с сайта':'Скрыть цветок'
- const toggle=button(label,()=>{
-  change(()=>{r.hidden=!r.hidden},true)
-  say2((r.hidden?'Позиция останется только в кабинете.':'Позиция вернётся на сайт.')+' Нажмите «Сохранить».')
- },'mVisibility'+(r.hidden?' mMain':''))
- const describe=()=>toggle.setAttribute('aria-label',label+' · '+name.value)
- describe()
- name.oninput=()=>{change(()=>{r.name=name.value});describe()}
+ const toggle=flowerToggle(r,list===site.also)
+ name.oninput=()=>{change(()=>{r.name=name.value});toggle.setAttribute('aria-label',toggle.textContent+' · '+r.name)}
  return el('div',{class:'mFlower'+(r.hidden?' off':'')},
   el('button',{type:'button',class:'mPhoto',title:'Заменить фото','aria-label':'Заменить фото, '+r.name,onclick:()=>choosePhoto('Фото цветка',id=>change(()=>{r.image=id},true))},r.image?thumb(r.image):el('span',{class:'mThumb mPlus',textContent:'+'})),
   name,
@@ -486,7 +503,7 @@ function priceRow(list,i){
 const newRow=()=>({name:'',price:0,to:0,image:'',hidden:false})
 const VIEWS={
  home:['Что поменять',()=>[
-  button('Добавить букет',addBouquet,'mMain mWide mQuickAdd'),
+  quickActions(),
   note('Нажмите на текст, фото или букет прямо на странице, и рядом откроется правка. Заявки, цены и всё остальное есть в разделах ниже.'),
   el('nav',{class:'mMenu'},[
    ['orders','Заявки','Все заявки с сайта за 30 дней'],
@@ -519,6 +536,7 @@ const VIEWS={
    })]
  }],
  good:['Карточка',goodView],
+ stock:['Наличие цветов',stockView],
  prices:['Цены на цветы',()=>[
   note('Скройте цветок или верните его на сайт, затем нажмите «Сохранить».'),
   note('Вторую цену укажите для диапазона. При изменении цены дата обновится сама.'),

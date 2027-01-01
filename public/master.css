@@ -158,25 +158,42 @@ body.mEditing:has(#mPanel:not([hidden])) .pricelist{grid-template-columns:1fr 1f
 body.mEditing:has(#mPanel:not([hidden])) .visit dl{grid-template-columns:1fr}
 body.mEditing:has(#mPanel:not([hidden])) .foot{flex-wrap:wrap}}
 .mEditing :is(.primary,.border)[data-t],.mEditing .primary:has([data-t]){border-radius:40px}
-#mPanel .mMain.mWide+p{margin-top:10px}
+#mPanel .mQuick+p,#mPanel .mMain.mWide+p{margin-top:10px}
 .mOrder>small{display:block;margin-top:8px}.mOrder>.mBtn{margin-top:10px}
 #mPanel :is(.mBtn,.mField,.mRow)+p{margin-top:10px}
 .mEditing .heading{gap:34px}.mEditing .heading p{flex:0 1 42%}@media(max-width:740px){.mEditing .heading{gap:0}.mEditing .heading p{flex:none}}
 
-/* Новый букет доступен сразу после входа и в начале списка разделов. */
-.mQuickAdd::before{content:'+' / '';font:400 23px/1 Arial}
-body:not(.mEditing) #mBar .mQuickAdd,
-body:has(#mPanel:not([hidden]),#mBubble) #mBar .mQuickAdd{display:none}
-@media(min-width:741px) and (max-width:1000px){
+/* Быстрые действия на главном экране и в меню разделов */
+.mQuick{display:flex;gap:8px}
+.mQuickAdd::before{content:'+' / '';font:400 21px/1 Arial}
+.mStockOpen{border-color:var(--g);color:var(--g);background:#f1f8f3}
+#mPanel .mQuick{flex-direction:column}
+body:not(.mEditing) #mBar .mQuick,
+body:has(#mPanel:not([hidden]),#mBubble) #mBar .mQuick{display:none}
+.mStockRow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--l);padding-top:12px}
+.mStockRow .mThumb{width:44px;height:44px}
+.mStockRow>div{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere}
+.mStockRow b{font-weight:500}
+.mStockRow small{display:block;color:#55645d;margin-top:3px;font-size:13px}
+.mStockRow.off .mThumb{opacity:.55}
+.mStockRow.off small{color:#8b451c}
+#mPanel .mStockRow .mVisibility{padding-inline:4px;font-size:14px;width:128px;flex-shrink:0}
+@media(max-width:360px){.mStockRow{gap:6px}.mStockRow .mThumb{width:34px;height:34px}}
+@media(min-width:741px) and (max-width:1100px){
+ #mBar{padding-inline:8px;gap:5px}
+ #mBar .mBtn{padding-inline:8px;gap:4px;font-size:14px}
  #mBar .mQuickAdd{margin-left:0}
- #mBar .mBtn{padding-inline:10px}
+ #mBar .mExit span{display:none}
+ #mBar .mExit svg{display:block}
 }
 @media(max-width:740px){
- #mBar .mQuickAdd{position:absolute;bottom:100%;left:8px;right:8px;margin:0;font-size:16px;box-shadow:0 0 0 8px white,0 -6px 20px #0002}
+ #mBar .mQuick{position:absolute;bottom:100%;left:8px;right:8px;background:white;box-shadow:0 0 0 8px white,0 -6px 20px #0002}
+ #mBar .mQuick .mBtn{flex:1;padding-inline:4px;margin:0;font-size:15px;gap:4px}
  body.mEditing:has(#mPanel[hidden]):not(:has(#mBubble)){padding-bottom:calc(120px + env(safe-area-inset-bottom))}
  body.mEditing:has(#mPanel[hidden]) #mToast{bottom:calc(128px + env(safe-area-inset-bottom))}
 }
 @media(max-width:370px){
+ #mBar .mQuick .mBtn{font-size:14px}
  #mBar{padding-inline:4px;gap:2px}
  #mBar .mBtn{padding-inline:5px}
  #mBar .mExit{width:36px}
