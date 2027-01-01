@@ -484,7 +484,8 @@ function paintSections(){
    }
    if(row.image){const im=new Image;im.src=pic(row.image);im.alt=row.title;im.loading='lazy';el.append(im)}
   }
-  el.hidden=!row.on||row.id==='reviews'&&!site.reviews.length||row.id==='catalog'&&!count('bouquet')||row.id==='decor'&&!count('gift')||row.id==='spring'&&today>site.tulips.day
+  const emptyPrices=row.id==='prices'&&!site.prices.some(p=>p.rows.some(r=>!r.hidden))&&!site.also.some(r=>!r.hidden)
+  el.hidden=!row.on||emptyPrices||row.id==='reviews'&&!site.reviews.length||row.id==='catalog'&&!count('bouquet')||row.id==='decor'&&!count('gift')||row.id==='spring'&&today>site.tulips.day
   if($('#parts').children[site.sections.indexOf(row)]!==el)$('#parts').append(el)
   const a=$('#menu a[href="#'+row.id+'"]')
   if(a){a.hidden=el.hidden;$('#menu a[href="#contacts"]').before(a)}
@@ -513,7 +514,7 @@ function openMaster(){
  if(window.masterMode||location.hash!=='#master')return
  window.masterMode=true
  const css=document.createElement('link'),js=document.createElement('script')
- css.rel='stylesheet';css.href='master.css?v=5';js.src='master.js?v=5'
+ css.rel='stylesheet';css.href='master.css?v=6';js.src='master.js?v=6'
  js.onerror=()=>{window.masterMode=false}
  document.head.append(css,js)
 }
@@ -529,7 +530,7 @@ async function loadCard(){
 async function boot(){
  let fresh=true
  try{const c=await loadCard();rev=c.rev;site=complete(c.shop)}
- catch(e){console.error(e);fresh=false;site=structuredClone(base);site.banner='Не удалось загрузить свежие цены. Обновите страницу или позвоните '+site.contacts.people[0].phone+'.'}
+ catch(e){console.error(e);fresh=false;site=structuredClone(base);site.prices=[];site.also=[];site.banner='Не удалось загрузить свежие цены. Обновите страницу или позвоните '+site.contacts.people[0].phone+'.'}
  paint()
  document.documentElement.classList.remove('loading')
  if(fresh&&location.hash.length>1&&location.hash!=='#master')document.getElementById(location.hash.slice(1))?.scrollIntoView()

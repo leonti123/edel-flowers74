@@ -469,12 +469,19 @@ const touchPrices=()=>{site.pricesDate=today}
 function priceRow(list,i){
  const r=list[i],num=(value,label,set)=>{const f=el('input',{value:value||'',placeholder:label,inputMode:'numeric',maxLength:7,'aria-label':label+', '+r.name});f.oninput=()=>{const n=f.value.replace(/\D/g,'');f.value=n;change(()=>{set(Number(n));touchPrices()})};return f}
  const name=el('input',{value:r.name,maxLength:60,placeholder:'Название','aria-label':'Название цветка'})
- name.oninput=()=>change(()=>{r.name=name.value})
+ const label=r.hidden?'Вернуть на сайт':list===site.also?'Скрыть с сайта':'Скрыть цветок'
+ const toggle=button(label,()=>{
+  change(()=>{r.hidden=!r.hidden},true)
+  say2((r.hidden?'Позиция останется только в кабинете.':'Позиция вернётся на сайт.')+' Нажмите «Сохранить».')
+ },'mVisibility'+(r.hidden?' mMain':''))
+ const describe=()=>toggle.setAttribute('aria-label',label+' · '+name.value)
+ describe()
+ name.oninput=()=>{change(()=>{r.name=name.value});describe()}
  return el('div',{class:'mFlower'+(r.hidden?' off':'')},
   el('button',{type:'button',class:'mPhoto',title:'Заменить фото','aria-label':'Заменить фото, '+r.name,onclick:()=>choosePhoto('Фото цветка',id=>change(()=>{r.image=id},true))},r.image?thumb(r.image):el('span',{class:'mThumb mPlus',textContent:'+'})),
   name,
   el('div',{class:'mCost'},num(r.price,'Цена',v=>{r.price=v}),'–',num(r.to,'до',v=>{r.to=v}),'₽'),
-  el('span',{class:'mTools'},icon(r.hidden?'hidden':'eye',r.hidden?'Вернуть на сайт':'Скрыть с сайта',()=>change(()=>{r.hidden=!r.hidden},true)),icon('up','Выше',()=>change(()=>{[list[i-1],list[i]]=[list[i],list[i-1]]},true),{disabled:!i}),icon('down','Ниже',()=>change(()=>{[list[i],list[i+1]]=[list[i+1],list[i]]},true),{disabled:i===list.length-1}),icon('del','Удалить',drop(list,i,'Строка'))))
+  el('span',{class:'mTools'},toggle,icon('up','Выше',()=>change(()=>{[list[i-1],list[i]]=[list[i],list[i-1]]},true),{disabled:!i}),icon('down','Ниже',()=>change(()=>{[list[i],list[i+1]]=[list[i+1],list[i]]},true),{disabled:i===list.length-1}),icon('del','Удалить',drop(list,i,'Строка'))))
 }
 const newRow=()=>({name:'',price:0,to:0,image:'',hidden:false})
 const VIEWS={
@@ -484,7 +491,7 @@ const VIEWS={
   el('nav',{class:'mMenu'},[
    ['orders','Заявки','Все заявки с сайта за 30 дней'],
    ['goods','Букеты, игрушки и декор',site.goods.filter(g=>!g.hidden).length+' на сайте, '+site.goods.filter(g=>g.out&&!g.hidden).length+' нет в наличии'],
-   ['prices','Цены на цветы','Обновлены '+dateText(site.pricesDate)],
+   ['prices','Цены на цветы','Скрыть или вернуть цветы · '+dateText(site.pricesDate)],
    ['tulips','Тюльпаны к 8 Марта',money(site.tulips.price)+' до '+dateText(site.tulips.until)],
    ['cats','Категории и оттенки',site.cats.join(', ')],
    ['request','Форма заявки','Что добавить к заказу, закрытые даты'],
@@ -513,7 +520,8 @@ const VIEWS={
  }],
  good:['Карточка',goodView],
  prices:['Цены на цветы',()=>[
-  note('Второе поле нужно, если цена от и до. Дата «цены на …» на сайте обновится сама, когда вы поменяете любую цену.'),
+  note('Скройте цветок или верните его на сайт, затем нажмите «Сохранить».'),
+  note('Вторую цену укажите для диапазона. При изменении цены дата обновится сама.'),
   ...site.prices.map((p,i)=>box(p.title||'Новая группа',arrows(site.prices,i,drop(site.prices,i,'Группа')),field('Название группы',p.title,v=>{p.title=v},{max:60}),...p.rows.map((r,k)=>priceRow(p.rows,k)),button('Добавить цветок',()=>change(()=>p.rows.push(newRow()),true),'mWide'))),
   button('Добавить группу',()=>change(()=>site.prices.push({title:'Новая группа',rows:[]}),true),'mWide'),
   box('Строки под списком',null,...site.also.map((r,k)=>priceRow(site.also,k)),button('Добавить строку',()=>change(()=>site.also.push(newRow()),true),'mWide'))]],

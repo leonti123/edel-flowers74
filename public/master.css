@@ -129,12 +129,14 @@ body .mHead h2{font:600 18px/1.25 Text,Arial,sans-serif;letter-spacing:-.01em;fl
 .mTabs{grid-template-columns:repeat(2,1fr)}
 .mWork{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;border-bottom:1px solid var(--l);padding-bottom:12px}
 .mWork .mOpen{display:flex;align-items:center;gap:11px;text-align:left;font-weight:600;line-height:1.25;min-width:0}
-.mWork.hidden .mOpen,.mFlower.off>:not(.mTools){opacity:.45}.mWork.out .mThumb{filter:grayscale(1)}
+.mWork.hidden .mOpen,.mFlower.off .mPhoto{opacity:.45}.mFlower.off>:is(input,.mCost){opacity:.75}.mWork.out .mThumb{filter:grayscale(1)}
 .mWork .mPair{grid-column:1/3;grid-template-columns:1fr 118px}
 #mPanel .mWork select{margin:0;min-height:40px;padding:6px 9px;font-size:15px}
 .mFlower{display:grid;grid-template-columns:52px 1fr;gap:6px 10px;align-items:center;border-top:1px solid var(--l);padding-top:10px}
 .mFlower .mPhoto{grid-row:1/3}.mPlus{display:grid;place-items:center;font-size:24px;color:#7d8d85}
-.mFlower .mTools{grid-column:1/3;justify-content:flex-end;margin-top:-4px}
+.mFlower .mTools{grid-column:1/3;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#mPanel .mFlower .mVisibility{margin-right:auto;padding:8px 12px}
+@media(max-width:360px){#mPanel .mFlower .mVisibility{padding-inline:6px;font-size:14px}}
 #mPanel .mFlower input{margin:0;min-height:40px;padding:6px 9px}.mCost{display:flex;align-items:center;gap:6px}#mPanel .mCost input{width:84px;text-align:right}
 .mLine input[type=color]{width:46px!important;flex:none}
 #mPanel :is(input,select,textarea),#mLogin input{font-family:Text,Arial,sans-serif;font-size:16px}
